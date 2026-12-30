@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Ctrl+Shift+B: the app, and a PUBLIC address so that request links can be sent to phones.
+      // Each has its own terminal; Ctrl+C there stops it.
+      "label": "Run Patient Tracker",
+      "dependsOn": ["Run without phone sharing", "Share with phones (public address)"],
+      "dependsOrder": "parallel",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      // Database, API and web app, on this computer only.
+      // API_PORT is 8002 because another local project uses 8000.
+      "label": "Run without phone sharing",
+      "type": "shell",
+      "command": "./scripts/dev.sh",
+      "options": { "cwd": "${workspaceFolder}", "env": { "API_PORT": "8002" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      // Terminal > Run Task: same, but first resets the demo appointments to "now".
+      "label": "Run Patient Tracker (reset demo data)",
+      "type": "shell",
+      "command": "./scripts/dev.sh --seed",
+      "options": { "cwd": "${workspaceFolder}", "env": { "API_PORT": "8002" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      // Terminal > Run Task: change one account's password, or every demo account's.
+      "label": "Change password",
+      "type": "shell",
+      "command": ".venv/bin/python -m scripts.manage set-password",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "focus": true },
+      "problemMatcher": []
+    },
+    {
+      // Terminal > Run Task, PUBLIC address for phones until Ctrl+C. Waits for the app to start.
+      "label": "Share with phones (public address)",
+      "type": "shell",
+      "command": "./scripts/share.sh",
+      "options": { "cwd": "${workspaceFolder}", "env": { "API_PORT": "8002" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      // Terminal > Run Task: asks for a patient's name, location, doctor and time.
+      "label": "Add patient",
+      "type": "shell",
+      "command": ".venv/bin/python -m scripts.manage add-patient",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "focus": true },
+      "problemMatcher": []
+    },
+    {
+      // Terminal > Run Task, while the app is running: demo patients drive in from around Delhi.
+      "label": "Simulate patients around Delhi",
+      "type": "shell",
+      "command": ".venv/bin/python -m scripts.simulate",
+      "options": { "cwd": "${workspaceFolder}/backend", "env": { "API_PORT": "8002" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

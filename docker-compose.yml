@@ -1,0 +1,21 @@
+# Dedicated MongoDB for this project. Port 27018 avoids clashing with any
+# MongoDB already running on the default 27017.
+name: patient-tracker
+services:
+  mongo:
+    image: mongo:7
+    container_name: patient-tracker-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27018:27017"   # loopback only; no auth, local development use
+    volumes:
+      - mongo_data:/data/db
+    ulimits:
+      nofile: 64000   # the default of 1024 makes MongoDB abort when tests create many databases
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  mongo_data:
