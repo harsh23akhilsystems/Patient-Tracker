@@ -1,7 +1,7 @@
 """Which appointments a doctor or a member of staff may reach."""
 
 from app.core.errors import not_found
-from app.repositories.repositories import AppointmentRepository
+from app.services.ports import AppointmentStore
 
 
 def viewer_scope(viewer: dict) -> tuple[str, str]:
@@ -12,7 +12,7 @@ def viewer_scope(viewer: dict) -> tuple[str, str]:
 
 
 async def reachable_appointment(
-    appointments: AppointmentRepository, viewer: dict, appointment_id: str
+    appointments: AppointmentStore, viewer: dict, appointment_id: str
 ) -> dict:
     found = await appointments.one_for_owner(*viewer_scope(viewer), appointment_id)
     if not found:

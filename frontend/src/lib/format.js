@@ -2,7 +2,7 @@ export const CLASSIFICATION = {
   on_time: 'On time',
   arriving_soon: 'Arriving soon',
   delayed: 'Late',
-  arrived: 'Arrived',
+  arrived: 'In hospital',
   unknown: 'No live ETA',
 };
 
@@ -26,6 +26,12 @@ export function localInputValue(ms) {
 export function formatDistance(metres) {
   if (metres == null) return '–';
   return metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`;
+}
+
+/** To the metre when near, because "in hospital" is decided in metres. Rounded up, so that
+ *  50 m is never shown for someone just outside it. */
+export function formatMetres(metres) {
+  return metres < 1000 ? `${Math.ceil(metres)} m` : formatDistance(metres);
 }
 
 export function minutesUntil(iso, now) {

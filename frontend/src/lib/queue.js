@@ -1,27 +1,18 @@
-import { formatDistance, formatEta, formatTime } from './format.js';
-import { formatDuration, isClosed } from './timeline.js';
+import { isClosed } from './timeline.js';
 
 export { isClosed };
 
-const SHARING = {
-  not_sharing: 'Not sharing location',
-  awaiting_fix: 'Waiting for first position',
-  stale: 'Position out of date',
-  live: 'Live, no arrival estimate',
-};
-
-const waiting = (a) => ['scheduled', 'checked_in'].includes(a.status);
-const isHere = (a) => a.status === 'checked_in'
-  || (a.status === 'scheduled' && a.assessment?.classification === 'arrived');
+export const isWaiting = (a) => ['scheduled', 'checked_in'].includes(a.status);
+const isHere = (a) => a.in_hospital && a.status !== 'in_progress'; // that one has its own filter
 
 /** One patient can be in several: someone on the way may also be late. */
 export const FILTERS = [
   ['all', 'All', () => true],
-  ['late', 'Late', (a) => waiting(a) && a.queue.is_late],
+  ['late', 'Late', (a) => isWaiting(a) && a.queue.is_late],
   ['on_the_way', 'On the way', (a) => a.status === 'scheduled' && a.tracking.state === 'live' && !isHere(a)],
-  ['here', 'Here', isHere],
+  ['here', 'In hospital', isHere],
   ['in_progress', 'In consultation', (a) => a.status === 'in_progress'],
-  ['no_location', 'No live location', (a) => a.status === 'scheduled' && a.tracking.state !== 'live'],
+  ['no_location', 'No live location', (a) => a.status === 'scheduled' && a.tracking.state !== 'live' && !isHere(a)],
   ['completed', 'Completed', (a) => a.status === 'completed'],
   ['no_show', 'No-show', (a) => a.status === 'no_show'],
 ].map(([key, label, test]) => ({ key, label, test }));
@@ -49,31 +40,4 @@ export function holdOrder(appointments, ids) {
   if (!ids) return appointments;
   const at = (a) => (ids.includes(a.id) ? ids.indexOf(a.id) : ids.length);
   return [...appointments].sort((a, b) => at(a) - at(b));
-}
-
-/** When it is this patient's turn, or why that is unknown. */
-export function turnText({ status, queue, doctor_name: doctor }, showDoctor) {
-  if (!waiting({ status })) return null;
-  if (!queue.expected_start) return 'No arrival news, placed last';
-  const ahead = queue.ahead === 0 ? `next${showDoctor ? ` for ${doctor}` : ''}` : `${queue.ahead} ahead`;
-  return `Turn about ${formatTime(queue.expected_start)}, ${ahead}`;
-}
-
-/** Lateness that the badge and the timeline do not already show. */
-export function lateText({ status, queue, tracking }) {
-  if (status === 'no_show') return null;
-  const late = queue.is_late ? `${formatDuration(queue.minutes_late)} late` : null;
-  if (queue.arrived_at) return `Arrived ${formatTime(queue.arrived_at)}${late ? `, ${late}` : ''}`;
-  if (!late) return null;
-  if (tracking.route) return `Will be ${late}`;
-  return queue.expected_start ? `Last estimate: ${late}` : `${late}, no news`;
-}
-
-/** Where the patient is and how long they need, or why that is unknown. */
-export function journeySummary({ status, tracking }, now) {
-  if (status !== 'scheduled') return null;
-  if (tracking.route) {
-    return `${formatDistance(tracking.route.distance_m)}, ${formatEta(tracking.route.eta_at, now)} away`;
-  }
-  return SHARING[tracking.state];
 }

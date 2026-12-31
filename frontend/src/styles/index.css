@@ -1,0 +1,11 @@
+/* The order matters: later files override earlier ones. */
+@import './base.css';
+@import './login.css';
+@import './patient.css';
+@import './dashboard.css';
+@import './queue.css';
+@import './table.css';
+@import './timeline.css';
+@import './detail.css';
+@import './responsive.css';
+@import './map.css';

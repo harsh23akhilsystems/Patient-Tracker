@@ -2,6 +2,7 @@ import pytest
 
 from app.core.config import Settings
 from app.core.security import create_token
+from tests.conftest import PASSWORD
 
 
 async def test_health_and_config(client):
@@ -9,10 +10,10 @@ async def test_health_and_config(client):
     assert (await client.get("/config")).json() == {"demo_mode": True, "tracking_max_minutes": 120}
 
 
-async def test_login_never_returns_hash(client, login):
-    headers = await login("vikram")
-    me = await client.get("/auth/me", headers=headers)
-    assert me.json() == {"name": "Vikram Singh", "username": "vikram", "role": "patient"}
+async def test_login_never_returns_hash(client):
+    body = {"username": "vikram", "password": PASSWORD}
+    user = (await client.post("/auth/login", json=body)).json()["user"]
+    assert user == {"name": "Vikram Singh", "username": "vikram", "role": "patient"}
 
 
 async def test_bad_credentials_look_identical(client):
@@ -30,7 +31,7 @@ async def test_login_throttled_after_repeated_failures(client):
     assert codes == [401] * 8 + [429]
 
 
-@pytest.mark.parametrize("path", ["/patient/appointments", "/doctor/dashboard", "/auth/me"])
+@pytest.mark.parametrize("path", ["/patient/appointments", "/doctor/dashboard"])
 async def test_token_required(client, path):
     forged = create_token("demo-vikram", "x" * 40, 5)
     expired = create_token("demo-vikram", "t" * 40, -1)

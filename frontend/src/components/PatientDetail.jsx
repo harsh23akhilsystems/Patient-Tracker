@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { formatTime } from '../lib/format.js';
-import { lateText, turnText } from '../lib/queue.js';
+import { lateText, turnText } from '../lib/wording.js';
 import LocationRequest from './LocationRequest.jsx';
 import OpdControl from './OpdControl.jsx';
 import StatusBadge from './StatusBadge.jsx';

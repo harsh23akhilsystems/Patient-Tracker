@@ -1,0 +1,5 @@
+.detail { scroll-margin-top: 64px; display: grid; gap: 14px; padding: 18px 20px; border-bottom: 6px solid var(--page); }
+.detail-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.detail-head h2 { font-size: 1.5rem; }
+.detail-head p { color: var(--muted); }
+.doctor .map { height: 55vh; min-height: 320px; }

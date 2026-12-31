@@ -12,14 +12,14 @@ from datetime import datetime, timedelta
 
 from app.core.errors import AppError
 from app.domain.appointments import AppointmentStatus
-from app.domain.phone import normalize_phone
-from app.repositories.repositories import (
-    AppointmentRepository,
-    InviteRepository,
-    TrackingRepository,
-    UserRepository,
-)
 from app.services.access import reachable_appointment
+from app.services.ports import (
+    AppointmentStore,
+    InviteStore,
+    TrackingStore,
+    UserStore,
+)
+from app.services.records import checked_phone
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +34,10 @@ def _digest(token: str) -> str:
 class InviteService:
     def __init__(
         self,
-        users: UserRepository,
-        appointments: AppointmentRepository,
-        invites: InviteRepository,
-        tracking: TrackingRepository,
+        users: UserStore,
+        appointments: AppointmentStore,
+        invites: InviteStore,
+        tracking: TrackingStore,
         clock: Callable[[], datetime],
     ):
         self._users = users
@@ -48,10 +48,7 @@ class InviteService:
 
     async def set_phone(self, viewer: dict, appointment_id: str, phone: str) -> None:
         appointment = await reachable_appointment(self._appointments, viewer, appointment_id)
-        try:
-            number = normalize_phone(phone)
-        except ValueError as error:
-            raise AppError(422, "invalid_phone", str(error)) from None
+        number = checked_phone(phone)
         patient = await self._users.by_id(appointment["patient_id"])
         if patient and patient.get("phone") not in (None, number):
             # The old link may be on a stranger's phone, and it shows where the patient is.

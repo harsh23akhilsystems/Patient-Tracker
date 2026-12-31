@@ -1,4 +1,4 @@
-import { lateText } from '../lib/queue.js';
+import { lateText } from '../lib/wording.js';
 
 /** When the patient came or how late they are; nothing if there is nothing to say. */
 export default function LateText({ appointment }) {

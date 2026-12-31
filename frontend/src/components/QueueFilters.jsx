@@ -1,7 +1,9 @@
 import { FILTERS } from '../lib/queue.js';
 
 /** Which patients to show, and in what order. */
-export default function QueueFilters({ appointments, filter, order, onFilter, onOrder }) {
+export default function QueueFilters({
+  appointments, filter, order, layout, onFilter, onOrder, onLayout,
+}) {
   return (
     <div className="filters">
       <div className="chips" role="group" aria-label="Show patients">
@@ -15,6 +17,14 @@ export default function QueueFilters({ appointments, filter, order, onFilter, on
       <p className="filters-help">
         Actual no. is by appointment, New no. is by arrival. Each doctor has their own numbers.
       </p>
+      <div className="chips" role="group" aria-label="View">
+        {[['table', 'Table'], ['timeline', 'Timeline']].map(([key, label]) => (
+          <button key={key} type="button" className="chip" aria-pressed={key === layout}
+            onClick={() => onLayout(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="queue-order">
         <label htmlFor="queue-order">Order</label>
         <select id="queue-order" value={order} onChange={(e) => onOrder(e.target.value)}>

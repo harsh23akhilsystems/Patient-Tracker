@@ -23,6 +23,13 @@ ALLOWED_TRANSITIONS: dict[AppointmentStatus, set[AppointmentStatus]] = {
 STAFF_STATUSES = {_S.CHECKED_IN, _S.COMPLETED, _S.NO_SHOW, _S.SCHEDULED}
 
 
+def in_hospital(status: AppointmentStatus, distance_m: float | None, radius_m: float) -> bool:
+    """Checked in at the desk, or the last known position is within the radius."""
+    if status in (_S.CHECKED_IN, _S.IN_PROGRESS):
+        return True
+    return status == _S.SCHEDULED and distance_m is not None and distance_m <= radius_m
+
+
 def transitions_for(role: str, current: AppointmentStatus) -> set[AppointmentStatus]:
     allowed = ALLOWED_TRANSITIONS[current]
     if role == "doctor":

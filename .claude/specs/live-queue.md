@@ -26,7 +26,7 @@ really applies now, and to find who is late, here or done.
 ## Screen
 - Each row: **Actual 2**, and **New 4** when it differs; "Turn about 10:57 AM, 2 ahead" or "next".
 - **Order**: "New no. (by arrival)", the default, or "Actual no. (by appointment)".
-- Filters with counts: All, Late, On the way, Here, In consultation, No live location, Completed, No-show.
+- Filters with counts: All, Late, On the way, In hospital, In consultation, No live location, Completed, No-show.
 
 ## API and data
 Each dashboard appointment has `queue`: `number`, `new_number`, `ahead`, `expected_start`,

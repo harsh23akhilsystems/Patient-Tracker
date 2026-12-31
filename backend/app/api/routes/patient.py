@@ -2,7 +2,6 @@ from fastapi import APIRouter
 
 from app.api.dependencies import CurrentPatient, Tracking
 from app.api.schemas import LocationUpdate, PatientAppointmentOut, StartTrackingRequest
-from app.domain.geo import Coordinates
 
 router = APIRouter(prefix="/patient/appointments", tags=["patient"])
 
@@ -28,11 +27,4 @@ async def stop_sharing(appointment_id: str, patient: CurrentPatient, tracking: T
 async def send_location(
     appointment_id: str, body: LocationUpdate, patient: CurrentPatient, tracking: Tracking
 ):
-    return await tracking.update_location(
-        patient["_id"],
-        appointment_id,
-        Coordinates(body.lat, body.lng),
-        body.accuracy_m,
-        body.fix_age_s,
-        body.source,
-    )
+    return await tracking.update_location(patient["_id"], appointment_id, body.to_reading())

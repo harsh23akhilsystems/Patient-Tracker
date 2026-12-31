@@ -13,6 +13,10 @@ export const requestMessage = ({ patient_name: name, scheduled_at: at }, hospita
   + `of patients around your ${formatTime(at)} appointment, please open the link below and press Allow to share your live location. `
   + `It is your choice, and you can stop at any time.\n\n${link}`;
 
+export const lateMessage = ({ patient_name: name, scheduled_at: at }, hospital) =>
+  `Hello ${name.split(' ')[0]}, this is ${hospital.name} about your ${formatTime(at)} appointment. `
+  + 'Are you on your way? Please reply with the time you expect to arrive, or tell us if you cannot come.';
+
 /** Opens the patient's chat with the message typed in; the user presses send there.
  *  Computers go straight to WhatsApp Web, phones to the app. */
 export function whatsAppLink(phone, message = '') {

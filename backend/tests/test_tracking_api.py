@@ -1,6 +1,6 @@
 import pytest
 
-from app.demo_data import PATIENTS
+from app.demo.data import PATIENTS
 
 APPT = "/patient/appointments/demo-appt-vikram"
 HERE = {"lat": 28.5708, "lng": 77.3261, "accuracy_m": 12, "source": "device"}

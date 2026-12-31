@@ -6,15 +6,13 @@ These patients get no password: they reach their visit through a location reques
 import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from uuid import uuid4
 
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import DUMMY_HASH
-from app.demo_places import PLACES
-from app.domain.appointments import AppointmentStatus
-from app.domain.phone import normalize_phone
-from app.repositories.repositories import AppointmentRepository, UserRepository
+from app.demo.places import PLACES
+from app.services.ports import AppointmentStore, UserStore
+from app.services.records import checked_phone, new_appointment, new_id
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +23,8 @@ LATEST = timedelta(days=60)
 class PatientService:
     def __init__(
         self,
-        users: UserRepository,
-        appointments: AppointmentRepository,
+        users: UserStore,
+        appointments: AppointmentStore,
         settings: Settings,
         clock: Callable[[], datetime],
     ):
@@ -55,54 +53,54 @@ class PatientService:
         name, now = " ".join(name.split()), self._clock()
         if not name:
             raise AppError(422, "invalid_name", "Enter the patient's name.")
-        try:
-            number = normalize_phone(phone)
-        except ValueError as error:
-            raise AppError(422, "invalid_phone", str(error)) from None
+        number = checked_phone(phone)
         if doctor_id not in [d["_id"] for d in await self._doctors(viewer)]:
             raise AppError(422, "invalid_doctor", "Choose a doctor from the list.")
         if not now + EARLIEST <= scheduled_at <= now + LATEST:
             raise AppError(
                 422, "invalid_time", "Choose an appointment time from now up to 60 days ahead."
             )
-        origin = None
-        if demo_area and self._settings.demo_mode:
-            if demo_area not in PLACES:
-                raise AppError(422, "invalid_area", "Choose an area from the list.")
-            origin = dict(zip(("lat", "lng"), PLACES[demo_area], strict=True))
+        origin = self._start_point(demo_area)
 
-        # The same person coming back; relatives may share a number, so the name counts too.
-        known = await self._users.patients_by_phone(number)
-        match = next((p for p in known if p["name"].casefold() == name.casefold()), None)
-        patient_id = match["_id"] if match else f"user-{uuid4().hex}"
-        if not match:
-            await self._users.create(
-                {
-                    "_id": patient_id,
-                    "username": patient_id,
-                    "name": name,
-                    "role": "patient",
-                    "phone": number,
-                    "password_hash": DUMMY_HASH,  # of a random value: cannot sign in
-                    "link_only": True,
-                }
-            )
-        appointment_id = f"appt-{uuid4().hex}"
-        await self._appointments.create(
+        appointment = new_appointment(
+            patient_id=await self._known_or_new(name, number),
+            doctor_id=doctor_id,
+            hospital_id=viewer["hospital_id"],
+            scheduled_at=scheduled_at,
+            reason=reason.strip() or "Consultation",
+            origin=origin,
+            now=now,
+        )
+        await self._appointments.create(appointment)
+        logger.info("Appointment %s added", appointment["_id"])
+        return appointment["_id"]
+
+    def _start_point(self, demo_area: str | None) -> tuple[float, float] | None:
+        if not demo_area or not self._settings.demo_mode:
+            return None
+        if demo_area not in PLACES:
+            raise AppError(422, "invalid_area", "Choose an area from the list.")
+        return PLACES[demo_area]
+
+    async def _known_or_new(self, name: str, phone: str) -> str:
+        """The id of the same person coming back, or of a new patient. Relatives may share a
+        number, so the name counts too."""
+        for person in await self._users.patients_by_phone(phone):
+            if person["name"].casefold() == name.casefold():
+                return person["_id"]
+        patient_id = new_id("user")
+        await self._users.create(
             {
-                "_id": appointment_id,
-                "patient_id": patient_id,
-                "doctor_id": doctor_id,
-                "hospital_id": viewer["hospital_id"],
-                "scheduled_at": scheduled_at.replace(second=0, microsecond=0),
-                "reason": reason.strip() or "Consultation",
-                "status": AppointmentStatus.SCHEDULED.value,
-                "demo_origin": origin,
-                "created_at": now,
+                "_id": patient_id,
+                "username": patient_id,
+                "name": name,
+                "role": "patient",
+                "phone": phone,
+                "password_hash": DUMMY_HASH,  # of a random value: cannot sign in
+                "link_only": True,
             }
         )
-        logger.info("Appointment %s added", appointment_id)
-        return appointment_id
+        return patient_id
 
     async def _doctors(self, viewer: dict) -> list[dict]:
         """Doctors book for themselves, staff for any doctor at their hospital."""

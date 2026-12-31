@@ -6,7 +6,7 @@ from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.errors import AppError
-from app.repositories.repositories import (
+from app.repositories import (
     AppointmentRepository,
     HospitalRepository,
     InviteRepository,
@@ -15,6 +15,7 @@ from app.repositories.repositories import (
 )
 from app.services.auth import AuthService
 from app.services.dashboard import DashboardService
+from app.services.hospitals import HospitalService
 from app.services.invites import InviteService
 from app.services.patients import PatientService
 from app.services.tracking import PatientTrackingService
@@ -51,6 +52,13 @@ def dashboard_service(request: Request) -> DashboardService:
         InviteRepository(s.db),
         s.settings,
         s.clock,
+    )
+
+
+def hospital_service(request: Request) -> HospitalService:
+    db = request.app.state.db
+    return HospitalService(
+        HospitalRepository(db), AppointmentRepository(db), TrackingRepository(db)
     )
 
 
@@ -106,12 +114,12 @@ def require_role(role: str):
     return check
 
 
-CurrentUser = Annotated[dict, Depends(current_user)]
 CurrentPatient = Annotated[dict, Depends(require_role("patient"))]
 CurrentStaff = Annotated[dict, Depends(require_role("staff"))]
 Auth = Annotated[AuthService, Depends(auth_service)]
 Tracking = Annotated[PatientTrackingService, Depends(tracking_service)]
 Dashboard = Annotated[DashboardService, Depends(dashboard_service)]
+Hospitals = Annotated[HospitalService, Depends(hospital_service)]
 Visits = Annotated[VisitService, Depends(visit_service)]
 Patients = Annotated[PatientService, Depends(patient_service)]
 Invites = Annotated[InviteService, Depends(invite_service)]

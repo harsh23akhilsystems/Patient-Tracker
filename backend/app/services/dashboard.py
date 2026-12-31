@@ -1,27 +1,24 @@
 """The live dashboard for doctors and staff."""
 
-import logging
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timedelta
 
 from app.core.config import Settings
 from app.core.errors import not_found
-from app.domain.appointments import AppointmentStatus, transitions_for
+from app.domain.appointments import AppointmentStatus, in_hospital, transitions_for
 from app.domain.intelligence import Assessment, QueueEntry, advise_queue
-from app.repositories.repositories import (
-    AppointmentRepository,
-    HospitalRepository,
-    InviteRepository,
-    TrackingRepository,
-    UserRepository,
-)
 from app.services.access import viewer_scope
+from app.services.ports import (
+    AppointmentStore,
+    HospitalStore,
+    InviteStore,
+    TrackingStore,
+    UserStore,
+)
 from app.services.presenter import assessment_for, rules_from, tracking_view
 from app.services.queue import queue_views
 from app.services.tracking import WINDOW_AFTER, WINDOW_BEFORE
-
-logger = logging.getLogger(__name__)
 
 # Visits that have left the screen still count in the numbers of the same session.
 NUMBERS_LOOK_BACK = timedelta(hours=24)
@@ -32,11 +29,11 @@ CLOSED = (AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW)
 class DashboardService:
     def __init__(
         self,
-        users: UserRepository,
-        appointments: AppointmentRepository,
-        hospitals: HospitalRepository,
-        tracking: TrackingRepository,
-        invites: InviteRepository,
+        users: UserStore,
+        appointments: AppointmentStore,
+        hospitals: HospitalStore,
+        tracking: TrackingStore,
+        invites: InviteStore,
         settings: Settings,
         clock: Callable[[], datetime],
     ):
@@ -76,25 +73,21 @@ class DashboardService:
             "generated_at": now,
             "public_url": self._settings.public_url(),
             "hospital": hospital,
+            "arrival_radius_m": self._settings.arrival_radius_meters,
             # Advice orders one doctor's queue, so it means nothing across several.
             "advice": asdict(advise_queue(_entries(shown, names, assessments, queue), now, rules))
             if viewer["role"] == "doctor"
             else None,
             "appointments": [
-                {
-                    "id": a["_id"],
-                    "patient_name": names.get(a["patient_id"], "Unknown patient"),
-                    "phone": phones.get(a["patient_id"]),
+                self._row(a, viewer["role"], names, phones)
+                | {
                     "invite": invites.get(a["_id"]),
-                    "doctor_name": names.get(a["doctor_id"], "Unknown doctor"),
-                    "scheduled_at": a["scheduled_at"],
-                    "status": a["status"],
-                    "completed_at": a.get("completed_at"),
-                    "reason": a["reason"],
-                    "allowed_statuses": sorted(
-                        transitions_for(viewer["role"], AppointmentStatus(a["status"]))
-                    ),
                     "tracking": tracking[a["_id"]],
+                    "in_hospital": in_hospital(
+                        AppointmentStatus(a["status"]),
+                        tracking[a["_id"]]["straight_line_m"],
+                        self._settings.arrival_radius_meters,
+                    ),
                     "assessment": asdict(assessments[a["_id"]])
                     if a["_id"] in assessments
                     else None,
@@ -104,12 +97,21 @@ class DashboardService:
             ],
         }
 
-    async def set_hospital(self, staff: dict, details: dict) -> None:
-        if not await self._hospitals.update(staff["hospital_id"], details):
-            raise not_found("Hospital")
-        ids = await self._appointments.ids_for_hospital(staff["hospital_id"])
-        await self._tracking.forget_routes(ids)
-        logger.info("Hospital %s location changed", staff["hospital_id"])
+    @staticmethod
+    def _row(appointment: dict, role: str, names: dict[str, str], phones: dict[str, str]) -> dict:
+        """What is known about the visit itself, apart from the journey."""
+        status = AppointmentStatus(appointment["status"])
+        return {
+            "id": appointment["_id"],
+            "patient_name": names.get(appointment["patient_id"], "Unknown patient"),
+            "phone": phones.get(appointment["patient_id"]),
+            "doctor_name": names.get(appointment["doctor_id"], "Unknown doctor"),
+            "scheduled_at": appointment["scheduled_at"],
+            "status": status,
+            "completed_at": appointment.get("completed_at"),
+            "reason": appointment["reason"],
+            "allowed_statuses": sorted(transitions_for(role, status)),
+        }
 
 
 def _entries(

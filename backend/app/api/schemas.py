@@ -6,7 +6,8 @@ from typing import Literal
 from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.domain.appointments import AppointmentStatus
-from app.domain.intelligence import Classification, Recommendation
+from app.domain.geo import Coordinates, Reading
+from app.domain.intelligence import Classification
 
 
 class RequestModel(BaseModel):
@@ -29,6 +30,10 @@ class LocationUpdate(RequestModel):
     accuracy_m: float = Field(ge=0, le=100_000)
     fix_age_s: float = Field(0, ge=0, le=600)
     source: Literal["device", "simulated"]
+
+    def to_reading(self) -> Reading:
+        position = Coordinates(self.lat, self.lng)
+        return Reading(position, self.accuracy_m, self.fix_age_s, self.source)
 
 
 class StatusChange(RequestModel):
@@ -125,7 +130,6 @@ class PatientAppointmentOut(BaseModel):
 
 class AssessmentOut(BaseModel):
     classification: Classification
-    recommendation: Recommendation
     reason: str
     minutes_late: int
 
@@ -163,6 +167,7 @@ class QueueAppointmentOut(BaseModel):
     reason: str
     allowed_statuses: list[AppointmentStatus]
     tracking: TrackingOut
+    in_hospital: bool
     assessment: AssessmentOut | None
     queue: QueuePlaceOut
 
@@ -177,6 +182,7 @@ class DashboardOut(BaseModel):
     generated_at: datetime
     public_url: str | None  # for request links, while scripts/share.sh runs
     hospital: HospitalOut
+    arrival_radius_m: float  # "in hospital" means this close
     advice: AdviceOut | None  # doctors only
     appointments: list[QueueAppointmentOut]
 

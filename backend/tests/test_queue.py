@@ -4,9 +4,8 @@ from itertools import pairwise
 
 import pytest
 
-from app.demo_data import seed_demo_data
 from app.domain.queue import QueuePatient, Stage, late_by, plan_queue
-from scripts.manage import add_user
+from app.repositories.demo import seed_demo_data
 from tests.conftest import PASSWORD
 
 NOW = datetime(2030, 1, 1, 10, 20, tzinfo=UTC)
@@ -159,7 +158,7 @@ async def test_demo_shows_every_kind_of_patient(client, login):
     assert (nisha["number"], nisha["new_number"], nisha["is_late"]) == (7, 4, False)
     # Overdue without news: behind everyone Dr. Bansal expects.
     assert pooja["is_late"] and pooja["expected_start"] is None
-    assert pooja["new_number"] == 20
+    assert pooja["new_number"] == 12
 
 
 async def test_late_arrival_gets_a_new_number(client, login, router):
@@ -289,10 +288,10 @@ async def test_consultation_length_is_a_setting(client, settings, login):
     assert await gap() == timedelta(minutes=20)
 
 
-async def test_seeding_leaves_out_names_that_real_people_use(app, clock, client, login):
+async def test_seeding_leaves_out_names_that_real_people_use(app, accounts, clock, client, login):
     db = app.state.db
     await db.users.delete_one({"_id": "demo-arjun"})
-    real = await add_user(db, "patient", "arjun", "Arjun Real", PASSWORD)
+    real = await accounts.add_user("patient", "arjun", "Arjun Real", PASSWORD)
     await db.users.update_one({"_id": "demo-geeta"}, {"$set": {"phone": "+919876543210"}})
     await seed_demo_data(db, clock(), PASSWORD)
     assert (await db.users.find_one({"username": "arjun"}))["_id"] == real

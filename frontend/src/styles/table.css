@@ -1,0 +1,26 @@
+/* Who is in hospital, and how far the others are */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.where { container-type: inline-size; }
+.where > .fine { padding: 10px 20px; }
+.where table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.where th, .where td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
+.where thead th { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+.where td:first-child { width: 44px; padding: 0; }
+.where .pick { align-items: center; min-height: 44px; padding: 0; border: 0; }
+.where th > span, .where .sim-tag { display: block; }
+.where th > span { font-size: 0.84rem; color: var(--muted); }
+.where-name { min-height: 32px; padding: 0; border: 0; background: none; font-weight: 650; text-align: left; cursor: pointer; }
+.where-name:hover { text-decoration: underline; }
+.where-age { display: block; font-size: 0.84rem; color: var(--muted); }
+.timing { display: grid; justify-items: start; gap: 4px; font-size: 0.84rem; }
+.timing a:not(.button) { color: var(--brand); white-space: nowrap; }
+.timing .button { min-height: 36px; padding: 0 12px; }
+.timing .link { min-height: 32px; text-align: left; }
+.where-distance { font-weight: 650 !important; font-variant-numeric: tabular-nums; }
+.where .closed { color: var(--muted); }
+.where .where-wide { display: none; }
+.where div.where-narrow { margin-top: 6px; }
+@container (min-width: 560px) {
+  .where .where-wide { display: table-cell; }
+  .where th > .where-narrow { display: none; }
+}

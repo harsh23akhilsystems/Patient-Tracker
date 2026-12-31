@@ -7,12 +7,12 @@ from datetime import datetime, timedelta
 from app.core.config import Settings
 from app.core.errors import AppError, not_found
 from app.domain.appointments import AppointmentStatus
-from app.domain.geo import Coordinates, haversine_m
-from app.repositories.repositories import (
-    AppointmentRepository,
-    HospitalRepository,
-    TrackingRepository,
-    UserRepository,
+from app.domain.geo import Coordinates, Reading, haversine_m
+from app.services.ports import (
+    AppointmentStore,
+    HospitalStore,
+    TrackingStore,
+    UserStore,
 )
 from app.services.presenter import assessment_for, rules_from, tracking_view
 from app.services.routing import RoutingProvider, RoutingUnavailable
@@ -28,10 +28,10 @@ WINDOW_AFTER = timedelta(hours=18)
 class PatientTrackingService:
     def __init__(
         self,
-        users: UserRepository,
-        appointments: AppointmentRepository,
-        hospitals: HospitalRepository,
-        tracking: TrackingRepository,
+        users: UserStore,
+        appointments: AppointmentStore,
+        hospitals: HospitalStore,
+        tracking: TrackingStore,
         router: RoutingProvider,
         settings: Settings,
         clock: Callable[[], datetime],
@@ -81,33 +81,25 @@ class PatientTrackingService:
             logger.info("Tracking stopped for appointment %s", appointment_id)
         return await self._view(appointment, None)
 
-    async def update_location(
-        self,
-        patient_id: str,
-        appointment_id: str,
-        position: Coordinates,
-        accuracy_m: float,
-        fix_age_s: float,
-        source: str,
-    ) -> dict:
-        if source == "simulated" and not self._settings.demo_mode:
+    async def update_location(self, patient_id: str, appointment_id: str, reading: Reading) -> dict:
+        if reading.source == "simulated" and not self._settings.demo_mode:
             raise AppError(403, "simulation_disabled", "Simulated locations are turned off.")
         appointment = await self._owned(patient_id, appointment_id)
         if appointment["status"] != AppointmentStatus.SCHEDULED:
             await self._end_for_closed_visit(patient_id, appointment_id)
             raise self._ended()
-        now = self._clock()
+        now, position = self._clock(), reading.position
         session = await self._tracking.set_location(
             appointment_id,
             now,
             {
                 "lat": position.lat,
                 "lng": position.lng,
-                "accuracy_m": accuracy_m,
-                "source": source,
+                "accuracy_m": reading.accuracy_m,
+                "source": reading.source,
                 # The device sends the age of the fix rather than a timestamp, so
                 # a wrong phone clock cannot make old positions look fresh.
-                "captured_at": now - timedelta(seconds=fix_age_s),
+                "captured_at": now - timedelta(seconds=reading.age_s),
             },
         )
         if session is None:

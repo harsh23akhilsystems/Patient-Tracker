@@ -6,6 +6,7 @@ export function useQueueView(all) {
   const [doctor, setDoctor] = useState('');
   const [filter, setFilter] = useState('all');
   const [order, setOrder] = useState('new');
+  const [layout, setLayout] = useState('table'); // 'table' | 'timeline'
   const [selectedId, setSelectedId] = useState(null);
   const [addedId, setAddedId] = useState(null); // just added, and open since then
   const [markedIds, setMarkedIds] = useState([]);
@@ -47,6 +48,8 @@ export function useQueueView(all) {
     doctor,
     filter,
     order,
+    layout,
+    showAs: setLayout,
     everyone,
     shown,
     visible,

@@ -1,4 +1,5 @@
 import ArrivalsBoard from './ArrivalsBoard.jsx';
+import HospitalTable from './HospitalTable.jsx';
 import PatientDetail from './PatientDetail.jsx';
 import QueueFilters from './QueueFilters.jsx';
 import QueueList from './QueueList.jsx';
@@ -29,7 +30,7 @@ export default function QueueSide({ view, actions, data, api, onDashboard, now, 
   return (
     <>
       <QueueFilters appointments={everyone} filter={view.filter} order={view.order}
-        onFilter={view.filterBy} onOrder={view.orderBy} />
+        onFilter={view.filterBy} onOrder={view.orderBy} layout={view.layout} onLayout={view.showAs} />
       {(shown.length > 0 || confirming.length > 0) && (
         <SelectionBar appointments={shown} everyone={everyone} marked={marked} confirming={confirming}
           busy={actions.busy} onMark={view.mark} onAsk={view.askDelete}
@@ -44,7 +45,9 @@ export default function QueueSide({ view, actions, data, api, onDashboard, now, 
         <div onPointerEnter={view.holdRows} onPointerLeave={view.releaseRows}>
           {selected
             ? <QueueList {...rows} selectedId={selected.id} onSelect={view.toggleSelected} />
-            : <ArrivalsBoard {...rows} actions={actions} onSelect={view.select} />}
+            : view.layout === 'table'
+              ? <HospitalTable {...rows} hospital={data.hospital} radius={data.arrival_radius_m} onSelect={view.select} />
+              : <ArrivalsBoard {...rows} actions={actions} onSelect={view.select} />}
         </div>
       ) : (
         <p className="empty">

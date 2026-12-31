@@ -6,13 +6,13 @@ from datetime import datetime
 
 from app.core.errors import AppError
 from app.domain.appointments import AppointmentStatus, recorded_times, transitions_for
-from app.repositories.repositories import (
-    AppointmentRepository,
-    InviteRepository,
-    TrackingRepository,
-    UserRepository,
-)
 from app.services.access import reachable_appointment, viewer_scope
+from app.services.ports import (
+    AppointmentStore,
+    InviteStore,
+    TrackingStore,
+    UserStore,
+)
 from app.services.sharing import end_sharing
 
 logger = logging.getLogger(__name__)
@@ -21,10 +21,10 @@ logger = logging.getLogger(__name__)
 class VisitService:
     def __init__(
         self,
-        users: UserRepository,
-        appointments: AppointmentRepository,
-        tracking: TrackingRepository,
-        invites: InviteRepository,
+        users: UserStore,
+        appointments: AppointmentStore,
+        tracking: TrackingStore,
+        invites: InviteStore,
         clock: Callable[[], datetime],
     ):
         self._users = users

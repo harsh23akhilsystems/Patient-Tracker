@@ -1,0 +1,15 @@
+/* Map pins */
+.map { z-index: 0; }
+.map .leaflet-tile-pane { filter: saturate(0.35) brightness(1.04) contrast(0.9); }
+.map .leaflet-control-attribution { background: rgb(255 255 255 / 0.88); color: var(--muted); }
+.map .leaflet-bar { border: 1px solid #9fb0be; border-radius: 8px; overflow: hidden; }
+.map .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: var(--ink); }
+.leaflet-tooltip.map-tag { padding: 3px 9px; border: 0; border-radius: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); color: var(--ink); font: 600 14px/1.4 'Public Sans Variable', sans-serif; }
+.leaflet-tooltip.map-tag::before { display: none; }
+.leaflet-tooltip.map-tag.hospital { background: var(--brand); color: #fff; }
+.pin span { display: grid; width: 100%; height: 100%; place-items: center; font: 700 13px 'Public Sans Variable', sans-serif; }
+.pin-hospital { border-radius: 8px; background: var(--brand); color: #fff; font-size: 24px !important; border: 2px solid #fff; }
+.pin-patient { border-radius: 50%; background: var(--tone); color: #fff; border: 3px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.4); }
+.pin-patient.is-simulated { border: 3px dashed #fff; outline: 2px solid #5b3a95; }
+.pin-patient.is-stale { opacity: 0.55; }
+.pin-patient.is-selected { transform: scale(1.2); }

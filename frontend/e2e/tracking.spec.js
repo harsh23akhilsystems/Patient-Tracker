@@ -18,7 +18,7 @@ test.afterEach(async ({ browser }) => {
   expect(pageErrors).toEqual([]);
 });
 
-async function signIn(browser, username, options = {}) {
+async function signIn(browser, username, { keepTable, ...options } = {}) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -27,8 +27,38 @@ async function signIn(browser, username, options = {}) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill('e2e-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
+  // Most journeys follow the timeline; the table is what opens first.
+  if (!keepTable && /^(dr\.|reception)/.test(username)) {
+    await page.getByRole('button', { name: 'Timeline' }).click();
+  }
   return page;
 }
+
+test('table shows who is in hospital and how far away the others are', async ({ browser }) => {
+  const patient = await signIn(browser, 'farah', {
+    permissions: ['geolocation'],
+    geolocation: { latitude: 28.63115, longitude: 77.2177, accuracy: 10 }, // 83 m away
+  });
+  const staff = await signIn(browser, 'reception', { keepTable: true, viewport: { width: 1440, height: 900 } });
+  const row = staff.getByRole('row', { name: /Farah Khan/ });
+  await expect(row).toContainText('Not sharing location');
+  await patient.getByRole('checkbox').check();
+  await patient.getByRole('button', { name: 'Start sharing' }).click();
+  await expect(row).toContainText('Not in hospital');
+  await expect(row).toContainText('84 m away');
+  await patient.context().setGeolocation({ latitude: 28.6306, longitude: 77.2177, accuracy: 10 });
+  await expect(row.getByText('In hospital', { exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(row).not.toContainText('away');
+  await expect(staff.getByRole('row', { name: /Om Prakash/ })).toContainText('In hospital');
+  await shot(staff, 'where-table');
+
+  await staff.setViewportSize({ width: 390, height: 844 });
+  expect(await staff.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shot(staff, 'where-phone');
+  await staff.getByRole('button', { name: 'Farah Khan', exact: true }).click();
+  await expect(staff.getByLabel('Details for Farah Khan')).toBeVisible();
+  await patient.getByRole('button', { name: 'Stop sharing' }).click();
+});
 
 test('patient shares, doctor sees movement, patient stops', async ({ browser }) => {
   const patient = await signIn(browser, 'priya', {
@@ -341,6 +371,72 @@ test('staff set the hospital to where they are', async ({ browser }) => {
   await shot(staff, 'staff-hospital');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toHaveCount(0);
+});
+
+test('table says who is out of time and offers to contact them', async ({ browser }) => {
+  const staff = await signIn(browser, 'reception', { keepTable: true, viewport: { width: 1440, height: 900 } });
+  const pooja = staff.getByRole('row', { name: /Pooja Reddy/ });
+  await expect(pooja).toContainText('Out of time');
+  await expect(pooja).toContainText(/\d+ min late/);
+  // Late, but already here: nobody needs to call.
+  const om = staff.getByRole('row', { name: /Om Prakash/ });
+  await expect(om).toContainText('Out of time');
+  await expect(om.getByRole('button', { name: /Add a number/ })).toHaveCount(0);
+  await expect(staff.getByRole('row', { name: /Nisha Verma/ })).toContainText('In time');
+
+  await pooja.getByRole('button', { name: /Add a number/ }).click();
+  const details = staff.getByLabel('Details for Pooja Reddy');
+  await details.getByLabel(/mobile number/).fill('9876543217');
+  await details.getByRole('button', { name: 'Save number' }).click();
+  await expect(details.getByText('+919876543217')).toBeVisible();
+  await details.getByRole('button', { name: 'Back to all arrivals' }).click();
+  await expect(pooja.getByRole('link', { name: 'Call Pooja Reddy' })).toHaveAttribute('href', 'tel:+919876543217');
+  const chat = pooja.getByRole('link', { name: 'Contact Pooja Reddy on WhatsApp' });
+  const url = new URL(await chat.getAttribute('href'));
+  expect(url.searchParams.get('phone')).toBe('919876543217');
+  expect(url.searchParams.get('text')).toMatch(/^Hello Pooja, .*Are you on your way\?/);
+  await pooja.scrollIntoViewIfNeeded();
+  await shot(staff, 'timing-table');
+  await staff.setViewportSize({ width: 390, height: 844 });
+  expect(await staff.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await pooja.scrollIntoViewIfNeeded();
+  await expect(chat).toBeVisible();
+  await shot(staff, 'timing-phone');
+});
+
+test('a computer without GPS picks the hospital on the map', async ({ browser }) => {
+  const staff = await signIn(browser, 'reception', {
+    permissions: ['geolocation'],
+    geolocation: { latitude: 28.5, longitude: 77.1, accuracy: 11956 },
+    viewport: { width: 1440, height: 900 },
+  });
+  // Not saved for real: scenarios running alongside need the hospital where it is.
+  let saved;
+  await staff.route('**/api/staff/hospital', async (route) => {
+    saved = route.request().postDataJSON();
+    await route.abort();
+  });
+  await staff.getByRole('button', { name: 'Hospital location' }).click();
+  const form = staff.getByRole('form', { name: 'Hospital location' });
+  const position = form.getByLabel(/Position/);
+  const before = await position.inputValue();
+  await form.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(form.getByRole('status')).toContainText('within about 12 km');
+  await expect(position).toHaveValue(before);
+
+  await form.locator('.pick-map').click({ position: { x: 200, y: 100 } });
+  await expect(position).toHaveValue(/^28\.5\d+, 7[67]\.\d+$/);
+  await expect(form.getByTitle('Chosen position')).toBeVisible();
+  await expect(form.getByRole('status')).toHaveCount(0);
+  await shot(staff, 'hospital-pick');
+  const [lat, lng] = (await position.inputValue()).split(', ').map(Number);
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => saved).toMatchObject({ lat, lng });
+
+  await staff.setViewportSize({ width: 390, height: 844 });
+  expect(await staff.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await form.locator('.pick-map').scrollIntoViewIfNeeded();
+  await shot(staff, 'hospital-pick-phone');
 });
 
 test('staff mark an OPD visit completed and undo it', async ({ browser }) => {

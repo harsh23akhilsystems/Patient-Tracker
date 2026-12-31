@@ -18,6 +18,11 @@ class AppError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class UsernameTaken(ValueError):
+    def __init__(self, username: str):
+        super().__init__(f"Username '{username}' is already taken.")
+
+
 def not_found(what: str) -> AppError:
     return AppError(404, "not_found", f"{what} was not found.")
 

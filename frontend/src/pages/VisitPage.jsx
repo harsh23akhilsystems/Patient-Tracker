@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { visitApi } from '../api/client.js';
+import Visit from '../components/Visit.jsx';
+import { useAttempt } from '../hooks/useAttempt.js';
 import { usePolling } from '../hooks/usePolling.js';
-import { Visit } from './PatientPage.jsx';
 
 const POLL_MS = 10000;
 
@@ -22,17 +23,12 @@ function LinkedVisit({ token }) {
   const client = useMemo(() => visitApi(token), [token]);
   const { data, error, replace } = usePolling(client.visit, POLL_MS);
   const [declined, setDeclined] = useState(false);
-  const [problem, setProblem] = useState(null);
+  const { problem, attempt } = useAttempt();
 
-  async function decline() {
-    setProblem(null);
-    try {
-      await client.decline();
-      setDeclined(true);
-    } catch (err) {
-      setProblem(err.message);
-    }
-  }
+  const decline = () => attempt(async () => {
+    await client.decline();
+    setDeclined(true);
+  });
 
   const failure = problem ?? error?.message;
   // Allowed in another tab, or the visit was closed: refusing is no longer the latest news.

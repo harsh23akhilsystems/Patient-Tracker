@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     delay_grace_minutes: float = Field(5, ge=0)
     consultation_minutes: float = Field(15, gt=0)
     consider_next_gap_minutes: float = Field(10, gt=0)
-    arrival_radius_meters: float = Field(150, gt=0)
+    arrival_radius_meters: float = Field(50, gt=0)
 
     # Written by scripts/share.sh while the app has a public address.
     public_url_file: Path = BACKEND_DIR / ".public_url"

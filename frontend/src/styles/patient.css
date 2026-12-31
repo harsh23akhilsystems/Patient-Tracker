@@ -1,0 +1,43 @@
+/* Patient */
+.patient { display: grid; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+.patient > .note, .patient > .empty { grid-column: 1 / -1; }
+.patient-info { display: grid; gap: 16px; align-content: start; }
+.visit, .sharing {
+  display: grid; gap: 10px; justify-items: start; padding: 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.sharing { justify-items: stretch; gap: 14px; }
+.visit-time { font-size: 2.2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.consent { display: flex; gap: 12px; cursor: pointer; font-size: 0.94rem; }
+.consent input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); }
+.share-state::before {
+  content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 9px;
+  border-radius: 50%; background: var(--unknown);
+}
+.share-state.on::before { background: #23945c; }
+.demo-box { display: grid; gap: 10px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.visit-place { color: var(--muted); }
+.shared { display: grid; gap: 12px; }
+.shared li { display: flex; gap: 12px; align-items: center; }
+.shared li::before { content: ''; flex: none; width: 22px; height: 22px; background: var(--brand); mask: var(--icon) center / contain no-repeat; }
+.shared-place { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"); }
+.shared-road { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='19' r='3'/%3E%3Cpath d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3C/svg%3E"); }
+.shared-time { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E"); }
+.arrival p { color: var(--muted); }
+.arrival .arrival-time { font-size: 2.2rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ruler { --tone: var(--soon); }
+.ruler.late { --tone: var(--delayed); }
+.ruler-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.94rem; }
+.ruler-eta-text { color: var(--tone); }
+.ruler-notes { color: var(--muted); font-size: 0.84rem; }
+.ruler-line { position: relative; height: 6px; margin: 14px 2px; border-radius: 3px; background: var(--line); }
+.ruler-line i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.ruler-line .ruler-travel { left: 0; height: 6px; border-radius: 3px; background: var(--tone); transform: translateY(-50%); }
+.ruler-slot { width: 4px; height: 26px; border-radius: 2px; background: var(--ink); }
+.ruler-eta { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--tone); }
+.sharing .button { min-height: 48px; }
+.sharing > .actions .button { flex: 1; }
+.patient .map { height: 46vh; min-height: 300px; border-radius: 12px; }
+/* On a phone the live map leads while sharing. */
+.patient.is-sharing .map { order: -1; height: 38vh; }
+.patient.is-sharing .sharing { order: -1; }

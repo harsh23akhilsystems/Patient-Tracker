@@ -5,7 +5,6 @@ from fastapi import APIRouter
 
 from app.api.dependencies import CurrentInvite, Invites, Tracking
 from app.api.schemas import LocationUpdate, PatientAppointmentOut, StartTrackingRequest
-from app.domain.geo import Coordinates
 
 router = APIRouter(prefix="/visit", tags=["visit"])
 
@@ -43,11 +42,6 @@ async def decline(invite: CurrentInvite, invites: Invites) -> None:
 async def send_location(body: LocationUpdate, invite: CurrentInvite, tracking: Tracking):
     return _private(
         await tracking.update_location(
-            invite["patient_id"],
-            invite["appointment_id"],
-            Coordinates(body.lat, body.lng),
-            body.accuracy_m,
-            body.fix_age_s,
-            body.source,
+            invite["patient_id"], invite["appointment_id"], body.to_reading()
         )
     )

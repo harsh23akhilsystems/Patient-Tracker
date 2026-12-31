@@ -6,10 +6,12 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.demo_data import seed_demo_data
 from app.domain.geo import Coordinates
 from app.main import create_app
+from app.repositories.demo import seed_demo_data
+from app.services.accounts import AccountService
 from app.services.routing import RoadRoute, RoutingUnavailable
+from scripts.manage import account_service
 
 PASSWORD = "test-password-only"
 
@@ -70,6 +72,11 @@ async def app(settings, clock, router):
         await seed_demo_data(app.state.db, clock(), PASSWORD)
         yield app
         await app.state.db.client.drop_database(settings.mongodb_db)
+
+
+@pytest.fixture
+def accounts(app, clock) -> AccountService:
+    return account_service(app.state.db, clock)
 
 
 @pytest.fixture

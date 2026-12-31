@@ -1,5 +1,6 @@
 import { formatTime } from '../lib/format.js';
-import { isClosed, journeySummary, turnText } from '../lib/queue.js';
+import { isClosed } from '../lib/queue.js';
+import { journeySummary, turnText } from '../lib/wording.js';
 import { buildAxis, gapText } from '../lib/timeline.js';
 import LateText from './LateText.jsx';
 import OpdControl from './OpdControl.jsx';

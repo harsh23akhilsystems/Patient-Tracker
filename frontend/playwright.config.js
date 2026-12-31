@@ -22,7 +22,7 @@ export default defineConfig({
   use: { baseURL: WEB, channel: 'chrome', actionTimeout: 10000, screenshot: 'only-on-failure' },
   webServer: [
     {
-      command: '.venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:create_app --factory --port 8010',
+      command: '.venv/bin/python -m scripts.seed --without-positions && .venv/bin/uvicorn app.main:create_app --factory --port 8010',
       cwd: '../backend',
       url: `${API}/api/health`,
       env,

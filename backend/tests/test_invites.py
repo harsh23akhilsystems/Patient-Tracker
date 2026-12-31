@@ -1,7 +1,7 @@
 import pytest
 
-from app.demo_data import seed_demo_data
 from app.domain.phone import normalize_phone
+from app.repositories.demo import seed_demo_data
 from tests.conftest import PASSWORD
 
 HERE = {"lat": 28.5708, "lng": 77.3261, "accuracy_m": 12, "source": "device"}

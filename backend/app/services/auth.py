@@ -10,13 +10,13 @@ from app.core.security import (
     decode_token,
     verify_password,
 )
-from app.repositories.repositories import UserRepository
+from app.services.ports import UserStore
 
 logger = logging.getLogger(__name__)
 
 
 class AuthService:
-    def __init__(self, users: UserRepository, settings: Settings, throttle: LoginThrottle):
+    def __init__(self, users: UserStore, settings: Settings, throttle: LoginThrottle):
         self._users, self._settings, self._throttle = users, settings, throttle
 
     async def login(self, username: str, password: str) -> tuple[str, dict]:

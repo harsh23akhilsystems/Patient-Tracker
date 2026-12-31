@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAttempt } from '../hooks/useAttempt.js';
 import { localInputValue } from '../lib/format.js';
 
 const MINUTE = 60000;
@@ -11,9 +12,8 @@ export default function AddPatientForm({ api, onAdded, onClose }) {
     name: '', phone: '', doctor_id: '', reason: '', demo_area: '',
     at: localInputValue(Date.now() + 60 * MINUTE),
   }));
-  const [problem, setProblem] = useState(null);
   const [later, setLater] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, problem, setProblem, attempt } = useAttempt();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -21,7 +21,7 @@ export default function AddPatientForm({ api, onAdded, onClose }) {
       if (!controller.signal.aborted) setProblem(error.message);
     });
     return () => controller.abort();
-  }, [api]);
+  }, [api, setProblem]);
 
   const field = (key) => ({
     value: form[key],
@@ -29,11 +29,9 @@ export default function AddPatientForm({ api, onAdded, onClose }) {
   });
   const onlyDoctor = options?.doctors.length === 1 ? options.doctors[0].id : null;
 
-  async function save(event) {
+  const save = (event) => {
     event.preventDefault();
-    setBusy(true);
-    setProblem(null);
-    try {
+    attempt(async () => {
       const { at, demo_area: area, ...rest } = form;
       const added = await api.addPatient({
         ...rest,
@@ -44,12 +42,8 @@ export default function AddPatientForm({ api, onAdded, onClose }) {
       onAdded(added);
       if (added.dashboard.appointments.some((a) => a.id === added.appointment_id)) onClose();
       else setLater(form.name.trim());
-    } catch (error) {
-      setProblem(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
+  };
 
   if (later) {
     return (

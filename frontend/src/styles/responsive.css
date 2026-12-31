@@ -1,0 +1,21 @@
+@media (min-width: 900px) {
+  .login { grid-template: 1fr / 1.4fr 1fr; }
+  .login form { align-content: center; padding: 40px; }
+  .patient.is-sharing .map, .patient.is-sharing .sharing { order: 0; }
+  .patient { grid-template-columns: 420px 1fr; padding: 24px; }
+  .patient .map, .patient.is-sharing .map { height: calc(100dvh - 120px); }
+  .doctor { height: 100dvh; display: flex; flex-direction: column; }
+  .doctor-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 48% 1fr; }
+  .doctor-grid.has-detail { grid-template-columns: minmax(400px, 34%) 1fr; }
+  .doctor-side { overflow-y: auto; border-right: 1px solid var(--line); }
+  .doctor .map { height: 100%; }
+}
+@media (max-width: 600px) {
+  .topbar-user { display: none; }
+  /* One row that scrolls sideways, so the queue itself stays in view. */
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 6px 20px; }
+  .chip { flex: none; }
+  .filters { flex-flow: column nowrap; align-items: stretch; }
+  .topbar .button, .sync { white-space: nowrap; }
+  .queue-order select { flex: 1; min-width: 0; }
+}

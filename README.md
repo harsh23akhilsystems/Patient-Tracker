@@ -28,17 +28,17 @@ Sign-ins last per browser tab, so a patient and a doctor can be open side by sid
 
 - Doctors: `dr.mehra` (main queue), `dr.iyer`, `dr.bansal`
 - Staff: `reception`
-- Patients: `vikram`, `rohan`, `ananya`, `farah`, `joseph`, `neha` (Dr. Mehra), `priya` (Dr. Iyer),
-  `zoya`, `sunil`, `harpreet`, `lakshmi`, `kabir`, `meenakshi`, `imran`, `aditya`, `devika`, `arjun`,
-  `ritu`, `pooja`, `om`, `manoj`, `nisha`, `farhan`, `geeta` (Dr. Bansal)
-- 20 more from around Delhi: `aarav`, `ishita`, `rahul`, `sana`, `deepak`, `kavya`, `mohit`, `anjali`, `tariq`, `simran`, `rajesh`, `divya`, `nikhil`, `shreya`, `yusuf`, `latika`, `gaurav`, `bhavna`, `suresh`, `asma`
+- 20 patients: `vikram`, `rohan`, `ananya`, `farah`, `joseph`, `neha` (Dr. Mehra), `priya`, `aarav`
+  (Dr. Iyer), `zoya`, `geeta`, `sunil`, `kabir`, `imran`, `devika`, `arjun`, `ritu`, `pooja`, `om`,
+  `manoj`, `nisha` (Dr. Bansal)
 - Password for all: `DEMO_PASSWORD` in `backend/.env` (`demo-care-2026` unless changed)
 
 ### Set your hospital's location
 
-Sign in as staff at the hospital, press **Hospital location**, then **Use my current location**, fill in
-the name and address, and save. Every distance is measured to that point. On a computer the position
-can be rough, so check it, or paste `latitude, longitude` from a map. Resetting demo data keeps it.
+Sign in as staff, press **Hospital location**, click the hospital on the map (or drag the pin), fill in the
+name and address, and save. Every distance is measured to that point. **Use my current location** works
+best on a phone; a computer is often kilometres off, and then only the map moves there. You can also
+paste `latitude, longitude`. Resetting demo data keeps the location.
 
 ### Ask a patient for their location
 
@@ -89,6 +89,17 @@ appointment together. Distance appears when the patient starts sharing.
    **Simulate a journey** (an invented drive, labelled "Simulated" everywhere).
 3. Do the same as `rohan`. The dashboard suggests seeing Rohan before Vikram.
 
+### Who is in hospital
+
+The dashboard opens as a **Table**. A patient who is checked in, or whose last position is within 50 m of the
+hospital (`ARRIVAL_RADIUS_METERS` in `backend/.env`), is marked **In hospital**. For everyone else it shows the
+distance in a straight line. **Timing** says **In time**, **Out of time** (more than 5 minutes late) or **Not due
+yet**. For someone who is out of time and not here yet it has their number and a **WhatsApp** button. **Timeline** shows appointments against expected arrivals.
+
+Resetting the demo gives 10 patients a simulated position for 2 hours: two are in hospital, one is 90 m away,
+seven are around Delhi. They stand still until you run the simulation below. GPS can be off by more
+than 50 m indoors, so check in patients at the desk.
+
 ### Queue numbers
 
 - **Actual no.** is the place by appointment time for one doctor. It does not change as visits finish.
@@ -129,13 +140,17 @@ Browser (React, Leaflet)
   FastAPI  api/          HTTP contracts, authentication, roles
            services/     use cases: tracking, dashboard, auth, routing
            domain/       pure rules: no I/O, no clock
-           repositories/ all MongoDB access
+           repositories/ all MongoDB access, one class per collection
                 |                    |
              MongoDB           OSRM (road distance, duration)
 ```
 
+Each layer uses only the ones below it. Services do not know MongoDB: they depend on the interfaces in
+`services/ports.py`, and `api/dependencies.py` hands them the repositories. `tests/test_architecture.py`
+fails if a layer imports something it should not, or if a repository stops matching its interface.
+
 ```
-backend/app/            API (layers above); demo_data.py holds the sample records
+backend/app/            API (layers above); app/demo/ holds the sample records
 backend/scripts/        seed.py, manage.py (add people), simulate.py
 backend/tests/          rules, routing, auth and tracking tests
 frontend/src/pages/     LoginPage, PatientPage, ArrivalsPage (doctors and staff)
@@ -155,7 +170,7 @@ a visible benefit at this scale.
 
 | Status | When |
 |---|---|
-| Arrived | Checked in, or live position within 150 m of the hospital |
+| In hospital | Checked in, or live position within 50 m of the hospital |
 | No live ETA | Not sharing, position older than 90 s, or no usable route |
 | Arriving soon | ETA of 10 minutes or less |
 | Delayed | Expected more than 5 minutes after the appointment |

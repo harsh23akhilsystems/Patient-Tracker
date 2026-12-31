@@ -5,13 +5,8 @@ import {
   ZoomControl,
 } from 'react-leaflet';
 import { initials } from '../lib/format.js';
+import { hospitalIcon } from '../lib/hospitalIcon.js';
 import { hospitalBoxes, placeTags } from '../lib/tags.js';
-
-const hospitalIcon = L.divIcon({
-  className: 'pin',
-  html: '<span class="pin-hospital" aria-hidden="true">+</span>',
-  iconSize: [34, 34],
-});
 
 function patientIcon({ name, tone, stale, simulated }, selected) {
   // initials() strips everything but letters, so this markup is safe.

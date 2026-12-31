@@ -1,0 +1,13 @@
+/* Login */
+.login { min-height: 100dvh; display: grid; grid-template-rows: minmax(200px, 40dvh) auto; background: var(--surface); }
+.login-map { position: relative; background: var(--page) center / cover; }
+.login-map small { position: absolute; left: 0; bottom: 0; padding: 2px 8px; background: rgb(255 255 255 / 0.88); color: var(--muted); font-size: 0.7rem; }
+.login-map a { color: inherit; }
+.login form { display: grid; gap: 16px; align-content: start; width: min(440px, 100%); margin: 0 auto; padding: 24px 20px; }
+.login h1 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: -10px; }
+.login h1 + p { color: var(--muted); }
+.login label { display: grid; gap: 4px; font-weight: 600; }
+.login input { min-height: 48px; padding: 0 14px; border: 1px solid #9fb0be; border-radius: var(--radius); }
+.login .button { min-height: 48px; }
+.login-hint { font-size: 0.84rem; color: var(--muted); }
+code { font-size: 0.92em; color: var(--ink); }

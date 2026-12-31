@@ -2,11 +2,11 @@
 
 from datetime import datetime
 
-from app.repositories.repositories import TrackingRepository
+from app.services.ports import TrackingStore
 
 
 async def end_sharing(
-    tracking: TrackingRepository, patient_id: str, appointment_id: str, reason: str, now: datetime
+    tracking: TrackingStore, patient_id: str, appointment_id: str, reason: str, now: datetime
 ) -> bool:
     """Erases the position. False if the patient was not sharing."""
     ended = await tracking.end(appointment_id)

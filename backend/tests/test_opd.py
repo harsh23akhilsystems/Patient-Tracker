@@ -1,6 +1,6 @@
 import pytest
 
-from app.repositories.repositories import TrackingRepository
+from app.repositories import TrackingRepository
 
 HERE = {"lat": 28.5708, "lng": 77.3261, "accuracy_m": 12, "source": "device"}
 ROLES = [("staff", "reception"), ("doctor", "dr.mehra")]

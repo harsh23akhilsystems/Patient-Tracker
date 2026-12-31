@@ -8,6 +8,16 @@ class Coordinates:
     lng: float
 
 
+@dataclass(frozen=True)
+class Reading:
+    """One position as sent by a device."""
+
+    position: Coordinates
+    accuracy_m: float
+    age_s: float
+    source: str  # device | simulated
+
+
 def haversine_m(a: Coordinates, b: Coordinates) -> float:
     """Straight-line distance in metres."""
     dlat, dlng = radians(b.lat - a.lat), radians(b.lng - a.lng)

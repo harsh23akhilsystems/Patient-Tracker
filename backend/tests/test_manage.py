@@ -2,27 +2,24 @@ from datetime import timedelta
 
 import pytest
 
-from app.demo_data import PATIENTS, seed_demo_data
-from app.demo_places import parse_place
-from scripts.manage import (
-    add_appointment,
-    add_patient,
-    add_user,
-    easy_passwords,
-    set_password,
-)
+from app.demo.data import PATIENTS
+from app.demo.places import parse_place
+from app.repositories.demo import seed_demo_data
+from scripts.manage import add_patient, set_password
 from tests.conftest import PASSWORD
 
 HERE = {"lat": 28.5708, "lng": 77.3261, "accuracy_m": 12, "source": "device"}
 
 
-async def test_new_doctor_and_staff_see_how_far_a_new_patient_is(client, app, clock, login):
+async def test_new_doctor_and_staff_see_how_far_a_new_patient_is(
+    client, app, accounts, clock, login
+):
     db = app.state.db
-    await add_user(db, "doctor", "Dr.Shah", "Dr. Asha Shah", PASSWORD)
-    await add_user(db, "staff", "frontdesk", "Front Desk", PASSWORD)
-    await add_user(db, "patient", "ravi", "Ravi Kumar", PASSWORD)
-    visit = await add_appointment(
-        db, "ravi", "dr.shah", clock() + timedelta(minutes=45), "Consultation"
+    await accounts.add_user("doctor", "Dr.Shah", "Dr. Asha Shah", PASSWORD)
+    await accounts.add_user("staff", "frontdesk", "Front Desk", PASSWORD)
+    await accounts.add_user("patient", "ravi", "Ravi Kumar", PASSWORD)
+    visit = await accounts.add_appointment(
+        "ravi", "dr.shah", clock() + timedelta(minutes=45), "Consultation"
     )
     await seed_demo_data(db, clock(), PASSWORD)  # resetting demo data must keep them
 
@@ -42,22 +39,21 @@ async def test_new_doctor_and_staff_see_how_far_a_new_patient_is(client, app, cl
     assert "Ravi Kumar" not in [a["patient_name"] for a in other.json()["appointments"]]
 
 
-async def test_bad_input_is_refused(app, clock):
-    db = app.state.db
+async def test_bad_input_is_refused(accounts, clock):
     with pytest.raises(ValueError, match="already taken"):
-        await add_user(db, "staff", "RECEPTION", "Copy", PASSWORD)
+        await accounts.add_user("staff", "RECEPTION", "Copy", PASSWORD)
     with pytest.raises(ValueError, match="Password must be"):
-        await add_user(db, "staff", "new", "New", "short")
+        await accounts.add_user("staff", "new", "New", "short")
     with pytest.raises(ValueError, match="No doctor"):
-        await add_appointment(db, "vikram", "reception", clock(), "Consultation")
+        await accounts.add_appointment("vikram", "reception", clock(), "Consultation")
 
 
-async def test_guided_patient_gets_a_start_point(client, app, login, monkeypatch):
+async def test_guided_patient_gets_a_start_point(client, accounts, login, monkeypatch):
     # An unknown area and a bad number are asked again.
     who = ["Tara Sen", "", "12", "98765 43210"]
     answers = iter([*who, "Atlantis", "saket", "dr.iyer", "soon", "30", ""])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    await add_patient(app.state.db, PASSWORD)
+    await add_patient(accounts, PASSWORD)
 
     visits = await client.get("/patient/appointments", headers=await login("tara"))
     assert visits.json()[0]["demo_origin"] == {"lat": 28.5245, "lng": 77.2066}
@@ -74,20 +70,20 @@ def test_places():
             parse_place(bad)
 
 
-async def test_easy_passwords_are_found_and_changed(app, login, client, tmp_path):
-    db, env = app.state.db, tmp_path / ".env"
+async def test_easy_passwords_are_found_and_changed(accounts, client, tmp_path):
+    env = tmp_path / ".env"
     env.write_text("A=1\nDEMO_PASSWORD=old\nB=2\n")
-    await add_user(db, "staff", "asha", "Asha", "ashaasha")
-    assert await easy_passwords(db) == ["asha"]
+    await accounts.add_user("staff", "asha", "Asha", "ashaasha")
+    assert await accounts.easy_passwords() == ["asha"]
     with pytest.raises(ValueError, match="12 to 200"):
-        await set_password(db, "asha", "short", env)
+        await set_password(accounts, "asha", "short", env)
     with pytest.raises(ValueError, match="No account"):
-        await set_password(db, "nobody", "a-long-password", env)
-    await set_password(db, "Asha", "a-long-password", env)
-    assert await easy_passwords(db) == []
+        await set_password(accounts, "nobody", "a-long-password", env)
+    await set_password(accounts, "Asha", "a-long-password", env)
+    assert await accounts.easy_passwords() == []
     assert "old" in env.read_text()
 
-    await set_password(db, "demo", "another-long-one", env)
+    await set_password(accounts, "demo", "another-long-one", env)
     assert env.read_text() == "A=1\nDEMO_PASSWORD=another-long-one\nB=2\n"
     body = {"username": "reception", "password": "another-long-one"}
     assert (await client.post("/auth/login", json=body)).status_code == 200
